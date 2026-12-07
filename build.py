@@ -258,6 +258,9 @@ def build_hub():
             '<span class="card-tx"><span class="card-en">%(en)s</span><span class="card-name">%(name)s</span>'
             '<span class="card-title">%(title)s</span>%(prog)s</span></a>'
             '<div class="card-ft"><span class="card-stat">%(badge)s%(stat)s · %(upd)s 갱신</span>%(links)s</div>'
+            '<button type="button" class="cov-up" data-id="%(id)s" aria-label="커버 이미지 바꾸기" title="커버 이미지 바꾸기 (사진을 카드에 끌어다 놓아도 돼요)">'
+            '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+            '<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></button>'
             '</article>' % {'id': g['id'], 'thumb': thumb, 'en': html.escape(g['en']),
                             'name': html.escape(g['name']), 'title': html.escape(g['title']), 'badge': badge, 'prog': prog,
                             'stat': stat, 'upd': (m.get('updated', TODAY)[5:].replace('-', '.')),
