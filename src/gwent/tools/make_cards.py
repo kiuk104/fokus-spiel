@@ -105,6 +105,7 @@ def card(row, leader=False, lang='ko'):
     fk, fe = FACTIONS.get(f, (text(f), text(f))) if isinstance(f, int) else (text(f), text(f))
     t = s.get('type')
     img = s.get('preview_img_path') or s.get('ability_img_path')
+    big = urljoin(BASE, img.get('big') or img.get('small')) if isinstance(img, dict) else ''
     img = urljoin(BASE, img.get('small') or img.get('big')) if isinstance(img, dict) else find_image(s)
     return {
         'id':         str(row.get('_id') or s.get('id') or ''),
@@ -124,6 +125,7 @@ def card(row, leader=False, lang='ko'):
         'keywords':   s.get('keywords') or [],
         'set':        s.get('availability'),
         'img':        img,
+        'img_big':    big or img,
     }
 
 def load(kind, lang):
@@ -144,10 +146,38 @@ FACTION_ORDER = ['Northern Realms', 'Monsters', 'Nilfgaard', "Scoia'tael", 'Skel
 
 def esc(x): return html.escape('' if x is None else str(x))
 
+THUMB_W = 96  # 표 썸네일 너비(px). 누르면 큰 그림이 뜬다
+
 def thumb(c):
     if not c.get('img'): return ''
-    return ('<img src="%s" alt="" loading="lazy" referrerpolicy="no-referrer" width="40" height="57" '
-            'style="width:40px;height:auto;border-radius:3px;vertical-align:middle">' % esc(c['img']))
+    return ('<img class="gw-card" src="%s" data-big="%s" alt="%s" loading="lazy" referrerpolicy="no-referrer" '
+            'width="%d" style="width:%dpx;height:auto;border-radius:5px;cursor:zoom-in;display:block">'
+            % (esc(c['img']), esc(c.get('img_big') or c['img']), esc(c['name']), THUMB_W, THUMB_W))
+
+# 썸네일을 누르면 큰 카드 그림을 화면 가운데 띄우는 작은 뷰어 (Esc·바깥 클릭으로 닫기)
+ZOOM = """<style>
+#gw-zoom{position:fixed;inset:0;z-index:999;display:none;align-items:center;justify-content:center;
+ background:rgba(0,0,0,.78);cursor:zoom-out;padding:16px}
+#gw-zoom.on{display:flex}
+#gw-zoom img{max-width:min(92vw,520px);max-height:92vh;border-radius:12px;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+#gw-zoom figcaption{position:absolute;bottom:14px;left:0;right:0;text-align:center;color:#eee;font-size:14px}
+</style>
+<figure id="gw-zoom"><img alt=""><figcaption></figcaption></figure>
+<script>
+document.addEventListener('click', function (e) {
+  var z = document.getElementById('gw-zoom'); if (!z) return;
+  var t = e.target;
+  if (t.classList && t.classList.contains('gw-card')) {
+    z.querySelector('img').src = t.getAttribute('data-big') || t.src;
+    z.querySelector('figcaption').textContent = t.alt;
+    z.classList.add('on'); e.preventDefault();
+  } else if (z.classList.contains('on') && z.contains(t)) { z.classList.remove('on'); }
+});
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape') { var z = document.getElementById('gw-zoom'); if (z) z.classList.remove('on'); }
+});
+</script>
+"""
 
 def section(cards, date):
     groups = {}
@@ -156,9 +186,9 @@ def section(cards, date):
     # 첫 열 머리글이 비어 있으면 BG3 cardify 처럼 모바일에서 아이콘 칸(ic)으로 취급된다
     head = ('<table><thead><tr><th></th><th>한글 이름</th><th>영문 이름</th><th>종류</th><th>등급</th>'
             '<th>전투력</th><th>보급</th><th>태그</th><th>효과</th></tr></thead><tbody>%s</tbody></table>')
-    parts = ['## 🃏 카드 목록 (%s)\n' % date, NOTICE,
+    parts = ['## 🃏 카드 목록 (%s)\n' % date, NOTICE, ZOOM,
              '공식 덱 빌더 데이터로 만든 전체 카드 목록이에요(Gwentfinity 패치 반영, 총 %d장). '
-             '진영별로 접혀 있고, 리더 → 보급 비용 높은 순. 페이지 검색(Ctrl+F)으로 키워드를 찾으면 돼요. '
+             '진영별로 접혀 있고, 리더 → 보급 비용 높은 순. 카드 그림을 누르면 크게 보여요. 페이지 검색(Ctrl+F)으로 키워드를 찾으면 돼요. '
              '갱신은 `src/gwent/tools/make_cards.py`.\n' % len(cards)]
     for f in order:
         cs = sorted(groups[f], key=lambda c: (c['type'] != '리더', -(c['provision'] or 0), c['name']))
