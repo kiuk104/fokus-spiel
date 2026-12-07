@@ -115,5 +115,17 @@
   "search_hint": "검색 — 보스, 튕겨내기, 의수 인술…",
   "playing": true,
   "links": []
+ },
+ {
+  "id": "gwent",
+  "name": "궨트",
+  "en": "GWENT: The Witcher Card Game",
+  "title": "궨트 입문 노트",
+  "mono": "궨",
+  "brand_sub": "위쳐 카드 게임",
+  "desc": "궨트 개인 입문 노트 — 라운드·패스·키워드 룰과 진행 기록",
+  "search_hint": "검색 — 패스, 진영, 키워드, 보급…",
+  "playing": true,
+  "links": []
  }
 ]
