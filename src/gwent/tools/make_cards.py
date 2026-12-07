@@ -6,15 +6,20 @@
 
 API: https://www.playgwent.com/<lang>/decks/builder/api/search  (리더는 ?type=1)
 응답은 [{_id, _source:{...}}] 배열. Gwentfinity(밸런스 카운실) 패치가 반영된 현재 값.
-카드 그림은 받지 않는다(CDPR 저작물). 이름·수치·효과 텍스트만.
+카드 그림은 내려받지 않고, 응답에 든 공식 이미지 주소로 썸네일만 링크한다(저장소에 복사 안 함).
 """
 import json, os, re, sys, html, datetime, urllib.request
+from urllib.parse import urljoin
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 GUIDE = os.path.join(HERE, '..', 'guide.md')
 LANGS = ['ko', 'en']
-URL = 'https://www.playgwent.com/%s/decks/builder/api/search%s'
+BASE = 'https://www.playgwent.com/'
+URL = BASE + '%s/decks/builder/api/search%s'
 START, END = '<!-- cards:start -->', '<!-- cards:end -->'
+NOTICE = ('> ℹ️ 이 카드 목록은 비공식 팬 작품이며 CD PROJEKT RED의 승인·보증을 받지 않았어요. '
+          'GWENT®와 카드 이미지·텍스트의 권리는 CD PROJEKT S.A.에 있어요. '
+          '썸네일은 playgwent.com 의 공식 이미지를 그대로 불러와 보여 줍니다(이 위키에 저장하지 않음).\n')
 
 # ---------------------------------------------------------------- fetch
 def get(url):
@@ -41,6 +46,8 @@ def fetch():
     if sample:
         src = sample[0].get('_source', sample[0])
         print('\n_source 필드:', ', '.join(sorted(src)))
+        img = find_image(src)
+        print('이미지 주소 예:', img or '(못 찾음 — IMAGE_KEYS 에 필드명을 추가하세요)')
 
 # ---------------------------------------------------------------- build
 def pick(src, *keys):
@@ -52,29 +59,71 @@ def pick(src, *keys):
         if v not in (None, '', []): return v
     return None
 
+# 이미지 필드 후보. 못 찾으면 _source 안의 '그림 파일 주소처럼 생긴 문자열'을 자동으로 찾는다.
+IMAGE_KEYS = ('img.small', 'img.medium', 'images.small', 'images.medium', 'image.small', 'image',
+              'img', 'thumbnail', 'thumb', 'art.small', 'art', 'artwork', 'image_url', 'imageUrl',
+              'previewImg.small', 'previewImg', 'preview')
+IMG_RE = re.compile(r'\.(png|jpe?g|webp)(\?.*)?$', re.I)
+
+def find_image(src):
+    v = pick(src, *IMAGE_KEYS)
+    if isinstance(v, dict):  # {small:…, big:…} 꼴이면 작은 것부터
+        v = pick(v, 'small', 'thumbnail', 'medium', 'low', 'big', 'high', 'large', 'url')
+    if isinstance(v, str) and IMG_RE.search(v):
+        return urljoin(BASE, v)
+    found = []
+    def walk(x, path=''):
+        if isinstance(x, dict):
+            for k, y in x.items(): walk(y, path + '.' + k)
+        elif isinstance(x, list):
+            for y in x: walk(y, path)
+        elif isinstance(x, str) and IMG_RE.search(x):
+            found.append((('small' in path.lower() or 'thumb' in path.lower()) * -1, x))
+    walk(src)
+    return urljoin(BASE, sorted(found)[0][1]) if found else ''
+
 def text(v):
     if v is None: return ''
     if isinstance(v, dict): v = pick(v, 'ko', 'ko-kr', 'en', 'en-us', 'name', 'text') or ''
     if isinstance(v, list): return ' · '.join(text(x) for x in v if text(x))
-    v = re.sub(r'<[^>]+>', '', str(v))
-    return re.sub(r'\s+', ' ', html.unescape(v)).strip()
+    v = re.sub(r'<[^>]+>', '', str(v)).replace('\\n', '\n')
+    v = '\n'.join(re.sub(r'[ \t]+', ' ', x).strip() for x in html.unescape(v).split('\n'))
+    return re.sub(r'\n{2,}', '\n', v).strip()
 
-def card(row, leader=False):
+# 덱 빌더 API 는 진영·종류·등급을 숫자 코드로 준다 (2026-12 응답 기준으로 확인)
+FACTIONS = {0: ('중립', 'Neutral'), 1: ('괴물', 'Monsters'), 2: ('닐프가드', 'Nilfgaard'),
+            3: ('북부 왕국', 'Northern Realms'), 4: ('스코이아텔', "Scoia'tael"),
+            5: ('스켈리게', 'Skellige'), 6: ('신디케이트', 'Syndicate')}
+TYPES = {1: '리더', 2: '특수', 4: '유닛', 8: '유물', 16: '전략'}
+GROUPS = {1: '브론즈', 2: '실버', 3: '골드'}
+RARITY = {5: '일반', 15: '레어', 20: '에픽', 25: '전설'}
+
+def card(row, leader=False, lang='ko'):
     s = row.get('_source', row)
+    tr = (s.get('translations') or {}).get(lang) or {}
+    f = s.get('faction')
+    fk, fe = FACTIONS.get(f, (text(f), text(f))) if isinstance(f, int) else (text(f), text(f))
+    t = s.get('type')
+    img = s.get('preview_img_path') or s.get('ability_img_path')
+    img = urljoin(BASE, img.get('small') or img.get('big')) if isinstance(img, dict) else find_image(s)
     return {
-        'id':        str(row.get('_id') or pick(s, 'id', 'card_id', 'cardId') or ''),
-        'name':      text(pick(s, 'name', 'localizedName', 'title')),
-        'faction':   text(pick(s, 'faction', 'faction_name', 'factionName', 'slug_faction')),
-        'faction2':  text(pick(s, 'faction_secondary', 'secondary_faction', 'faction2')),
-        'type':      '리더' if leader else text(pick(s, 'type', 'card_type', 'cardType', 'category')),
-        'tier':      text(pick(s, 'rarity', 'tier', 'color', 'card_group', 'border')),
-        'power':     pick(s, 'power'),
-        'armor':     pick(s, 'armor'),
-        'provision': pick(s, 'provisions_cost', 'provision', 'provisions'),
-        'tags':      text(pick(s, 'categories', 'category_names', 'tags', 'primary_category')),
-        'ability':   text(pick(s, 'ability', 'tooltip', 'description', 'ability_html', 'text')),
-        'flavor':    text(pick(s, 'flavor', 'fluff', 'flavor_text')),
-        'set':       text(pick(s, 'set', 'card_set', 'expansion', 'availability')),
+        'id':         str(row.get('_id') or s.get('id') or ''),
+        'name':       text(tr.get('name') or s.get('name')),
+        'name_en':    text(s.get('name')),
+        'faction':    fk,
+        'faction_en': fe,
+        'faction2':   ' · '.join(FACTIONS.get(x, ('', ''))[0] for x in (s.get('secondary_factions') or [])),
+        'type':       '리더' if leader else TYPES.get(t, text(t)),
+        'tier':       ' · '.join(x for x in (GROUPS.get(s.get('card_group'), ''), RARITY.get(s.get('rarity'), '')) if x),
+        'power':      s.get('power'),
+        'armor':      s.get('armour'),
+        'provision':  s.get('provisions_cost'),
+        'tags':       text(tr.get('categories')),
+        'ability':    text(tr.get('tooltip')),
+        'flavor':     text(tr.get('fluff')),
+        'keywords':   s.get('keywords') or [],
+        'set':        s.get('availability'),
+        'img':        img,
     }
 
 def load(kind, lang):
@@ -82,38 +131,43 @@ def load(kind, lang):
     return json.load(open(p, encoding='utf-8')) if os.path.exists(p) else []
 
 def merge():
+    """한글 응답이 기본. 한글에 없는 카드만 영문 응답에서 채운다."""
     out = {}
     for kind in ('leaders', 'cards'):
-        ko = {c['id']: c for c in (card(r, kind == 'leaders') for r in load(kind, 'ko'))}
-        en = {c['id']: c for c in (card(r, kind == 'leaders') for r in load(kind, 'en'))}
-        for cid in list(ko) + [i for i in en if i not in ko]:
-            c = dict(en.get(cid) or {}); c.update({k: v for k, v in (ko.get(cid) or {}).items() if v not in (None, '')})
-            c['name_en'] = (en.get(cid) or {}).get('name', '')
-            c['faction_en'] = (en.get(cid) or {}).get('faction', '')
-            out[cid] = c
+        for lang in ('ko', 'en'):
+            for r in load(kind, lang):
+                c = card(r, kind == 'leaders', lang)
+                if c['id'] not in out: out[c['id']] = c
     return list(out.values())
 
 FACTION_ORDER = ['Northern Realms', 'Monsters', 'Nilfgaard', "Scoia'tael", 'Skellige', 'Syndicate', 'Neutral']
 
 def esc(x): return html.escape('' if x is None else str(x))
 
+def thumb(c):
+    if not c.get('img'): return ''
+    return ('<img src="%s" alt="" loading="lazy" referrerpolicy="no-referrer" width="40" height="57" '
+            'style="width:40px;height:auto;border-radius:3px;vertical-align:middle">' % esc(c['img']))
+
 def section(cards, date):
     groups = {}
     for c in cards: groups.setdefault(c['faction_en'] or c['faction'] or '기타', []).append(c)
     order = [f for f in FACTION_ORDER if f in groups] + sorted(f for f in groups if f not in FACTION_ORDER)
-    head = ('<table><thead><tr><th>한글 이름</th><th>영문 이름</th><th>종류</th><th>등급</th>'
+    # 첫 열 머리글이 비어 있으면 BG3 cardify 처럼 모바일에서 아이콘 칸(ic)으로 취급된다
+    head = ('<table><thead><tr><th></th><th>한글 이름</th><th>영문 이름</th><th>종류</th><th>등급</th>'
             '<th>전투력</th><th>보급</th><th>태그</th><th>효과</th></tr></thead><tbody>%s</tbody></table>')
-    parts = ['## 🃏 카드 목록 (%s)\n' % date,
+    parts = ['## 🃏 카드 목록 (%s)\n' % date, NOTICE,
              '공식 덱 빌더 데이터로 만든 전체 카드 목록이에요(Gwentfinity 패치 반영, 총 %d장). '
              '진영별로 접혀 있고, 리더 → 보급 비용 높은 순. 페이지 검색(Ctrl+F)으로 키워드를 찾으면 돼요. '
              '갱신은 `src/gwent/tools/make_cards.py`.\n' % len(cards)]
     for f in order:
         cs = sorted(groups[f], key=lambda c: (c['type'] != '리더', -(c['provision'] or 0), c['name']))
         rows = ''.join(
-            '<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>' % (
-                esc(c['name']), esc(c['name_en'] if c['name_en'] != c['name'] else ''), esc(c['type']),
-                esc(c['tier']), esc(c['power'] if c['power'] not in (None, 0) or c['type'] in ('유닛', 'Unit') else ''),
-                esc(c['provision']), esc(c['tags']), esc(c['ability'])) for c in cs)
+            '<tr><td class="ic">%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>' % (
+                thumb(c), esc(c['name']) + ('<br><small>＋%s</small>' % esc(c['faction2']) if c.get('faction2') else ''),
+                esc(c['name_en'] if c['name_en'] != c['name'] else ''), esc(c['type']),
+                esc(c['tier']), esc(c['power'] if c['type'] == '유닛' else '') + (' 🛡%s' % c['armor'] if c.get('armor') else ''),
+                esc(c['provision']), esc(c['tags']), esc(c['ability']).replace('\n', '<br>')) for c in cs)
         name = groups[f][0]['faction'] or f
         label = name if name == f else '%s (%s)' % (name, f)
         parts.append('<details><summary><b>%s</b> — %d장</summary>\n\n%s\n\n</details>\n' % (esc(label), len(cs), head % rows))
@@ -132,10 +186,11 @@ def build():
     cards = merge()
     if not cards: sys.exit('raw_*.json 이 없어요. 먼저 python make_cards.py fetch')
     json.dump(cards, open(os.path.join(HERE, 'cards.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
-    missing = [k for k in ('name', 'faction', 'provision', 'ability') if not any(c.get(k) for c in cards)]
-    if missing: print('⚠️ 비어 있는 필드:', ', '.join(missing), '— make_cards.py 의 pick() 후보에 실제 필드명을 추가하세요')
+    missing = [k for k in ('name', 'faction', 'provision', 'ability', 'img') if not any(c.get(k) for c in cards)]
+    if missing: print('⚠️ 비어 있는 필드:', ', '.join(missing), '— pick()/IMAGE_KEYS 후보에 실제 필드명을 추가하세요')
+    n_img = sum(1 for c in cards if c.get('img'))
     splice(section(cards, datetime.date.today().isoformat()))
-    print('cards.json %d장 → guide.md 카드 목록 섹션 갱신' % len(cards))
+    print('cards.json %d장(이미지 %d장) → guide.md 카드 목록 섹션 갱신' % (len(cards), n_img))
 
 if __name__ == '__main__':
     cmd = sys.argv[1] if len(sys.argv) > 1 else 'all'

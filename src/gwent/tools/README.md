@@ -12,3 +12,5 @@
 - 필드 이름이 바뀌어 `⚠️ 비어 있는 필드` 경고가 뜨면 `pick()` 후보 목록에 fetch 때 출력된 실제 이름을 추가.
 - 카드 그림은 받지 않는다(CDPR 저작물). `raw_*.json` 은 git 에 넣지 않음(.gitignore), `cards.json` 만 커밋.
 - 참고: 공식 API 사용법은 nippongwent/GwentCardDataConverter 의 `PatchDownloader.js`.
+- 응답 형식(2026-12 확인): 한글 텍스트는 `translations.ko`(name·tooltip·fluff·categories), 진영·종류·등급은 숫자 코드
+  (`FACTIONS` `TYPES` `GROUPS` `RARITY` 표 참고). 썸네일은 `preview_img_path.small`, 리더는 `ability_img_path`.
