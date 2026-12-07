@@ -121,6 +121,7 @@ def card(row, leader=False, lang='ko'):
         'provision':  s.get('provisions_cost'),
         'tags':       text(tr.get('categories')),
         'ability':    text(tr.get('tooltip')),
+        'ability_raw': tr.get('tooltip') or '',
         'flavor':     text(tr.get('fluff')),
         'keywords':   s.get('keywords') or [],
         'set':        s.get('availability'),
@@ -179,25 +180,91 @@ document.addEventListener('keydown', function (e) {
 </script>
 """
 
+def rich(raw):
+    """<keyword=x>배치</keyword>: … → 키워드 칩. 줄 첫머리의 '키워드:' 는 진한 라벨로."""
+    raw = str(raw).replace('\\n', '\n')
+    out = []
+    for line in raw.split('\n'):
+        line = line.strip()
+        if not line: continue
+        parts = re.split(r'(<keyword=\w+>.*?</keyword>)', line)
+        h = ''
+        for x in parts:
+            m = re.match(r'<keyword=(\w+)>(.*?)</keyword>', x)
+            if m:
+                h += '<span class="kw" data-k="%s">%s</span>' % (m.group(1), esc(html.unescape(re.sub('<[^>]+>', '', m.group(2)))))
+            else:
+                h += esc(html.unescape(re.sub(r'<[^>]+>', '', x)))
+        # 키워드 바로 뒤 콜론(배치: / 명령: / 배치 (근접):) = 발동 조건 → 라벨
+        h = re.sub(r'((?:<span class="kw"[^>]*>[^<]*</span>)(?:\s*\([^)]*\))?)\s*:', r'<span class="lead">\1</span>', h)
+        out.append('<p>%s</p>' % h)
+    return ''.join(out)
+
+TIER_CLS = {'골드': 'gold', '브론즈': 'bronze', '실버': 'silver'}
+
+def stats(c):
+    g = c['tier'].split(' · ')
+    tier = '<span class="tier %s">%s</span>' % (TIER_CLS.get(g[0], 'gold' if c['type'] == '리더' else ''), esc(c['tier']))
+    nums = []
+    if c['type'] == '유닛':
+        nums.append('<span class="num pw" title="전투력">⚔ %s</span>' % esc(c['power']))
+    if c.get('armor'):
+        nums.append('<span class="num ar" title="방어구">🛡 %s</span>' % esc(c['armor']))
+    if c.get('provision') not in (None, 0):
+        nums.append('<span class="num pv" title="%s">%s %s</span>' % (
+            '리더 추가 보급' if c['type'] == '리더' else '보급 비용', '＋' if c['type'] == '리더' else '◆', esc(c['provision'])))
+    return '<div class="gw-st"><span class="ty">%s</span>%s<div>%s</div></div>' % (esc(c['type']), tier, ''.join(nums))
+
+def namecell(c):
+    tags = ''.join('<span class="tag">%s</span>' % esc(t) for t in c['tags'].split(' · ') if t)
+    sub = '<div class="en">%s</div>' % esc(c['name_en']) if c['name_en'] and c['name_en'] != c['name'] else ''
+    f2 = '<div class="f2">＋%s</div>' % esc(c['faction2']) if c.get('faction2') else ''
+    return '<div class="gw-nm"><b>%s</b>%s%s<div class="tags">%s</div></div>' % (esc(c['name']), sub, f2, tags)
+
+def effcell(c):
+    fl = '<p class="fl">%s</p>' % esc(c['flavor']) if c.get('flavor') else ''
+    return '<div class="gw-ef">%s%s</div>' % (rich(c.get('ability_raw') or c['ability']), fl)
+
+STYLE = """<style>
+.gw-tbl td{vertical-align:top}
+.gw-tbl td.ic{width:1%}
+.gw-nm{min-width:150px;max-width:210px}
+.gw-nm b{font-size:15px;line-height:1.35;display:block}
+.gw-nm .en{font-size:12px;opacity:.6;margin-top:2px;line-height:1.3}
+.gw-nm .f2{font-size:12px;color:var(--acc2);margin-top:2px}
+.gw-nm .tags{margin-top:6px;display:flex;flex-wrap:wrap;gap:3px}
+.gw-nm .tag{font-size:11px;padding:1px 6px;border-radius:9px;background:var(--surf2);border:1px solid var(--line);white-space:nowrap}
+.gw-st{min-width:84px;font-size:12.5px;line-height:1.5;white-space:nowrap}
+.gw-st .ty{display:block;opacity:.7}
+.gw-st .tier{display:inline-block;font-size:11px;padding:0 6px;border-radius:4px;margin:2px 0 6px}
+.gw-st .tier.gold{background:var(--acc2-soft);color:var(--acc2);font-weight:600}
+.gw-st .tier.bronze{background:var(--surf2);border:1px solid var(--line)}
+.gw-st .num{display:block;font-variant-numeric:tabular-nums;font-weight:600}
+.gw-st .num.pv{color:var(--acc)}
+.gw-ef{min-width:300px;max-width:520px;font-size:14px;line-height:1.6}
+.gw-ef p{margin:0 0 5px}
+.gw-ef p.fl{margin-top:8px;font-size:12.5px;font-style:italic;opacity:.55}
+.gw-ef .kw{color:var(--acc);font-weight:600}
+.gw-ef .lead{display:inline-block;background:var(--acc-soft);border-radius:4px;padding:0 6px;margin-right:4px;font-weight:600}
+.gw-ef .lead .kw{color:var(--acc)}
+</style>
+"""
+
 def section(cards, date):
     groups = {}
     for c in cards: groups.setdefault(c['faction_en'] or c['faction'] or '기타', []).append(c)
     order = [f for f in FACTION_ORDER if f in groups] + sorted(f for f in groups if f not in FACTION_ORDER)
     # 첫 열 머리글이 비어 있으면 BG3 cardify 처럼 모바일에서 아이콘 칸(ic)으로 취급된다
-    head = ('<table><thead><tr><th></th><th>한글 이름</th><th>영문 이름</th><th>종류</th><th>등급</th>'
-            '<th>전투력</th><th>보급</th><th>태그</th><th>효과</th></tr></thead><tbody>%s</tbody></table>')
-    parts = ['## 🃏 카드 목록 (%s)\n' % date, NOTICE, ZOOM,
+    head = ('<div class="tw"><table class="gw-tbl"><thead><tr><th></th><th>카드</th><th>정보</th><th>효과</th></tr></thead>'
+            '<tbody>%s</tbody></table></div>')
+    parts = ['## 🃏 카드 목록 (%s)\n' % date, NOTICE, ZOOM + STYLE,
              '공식 덱 빌더 데이터로 만든 전체 카드 목록이에요(Gwentfinity 패치 반영, 총 %d장). '
              '진영별로 접혀 있고, 리더 → 보급 비용 높은 순. 카드 그림을 누르면 크게 보여요. 페이지 검색(Ctrl+F)으로 키워드를 찾으면 돼요. '
              '갱신은 `src/gwent/tools/make_cards.py`.\n' % len(cards)]
     for f in order:
         cs = sorted(groups[f], key=lambda c: (c['type'] != '리더', -(c['provision'] or 0), c['name']))
-        rows = ''.join(
-            '<tr><td class="ic">%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>' % (
-                thumb(c), esc(c['name']) + ('<br><small>＋%s</small>' % esc(c['faction2']) if c.get('faction2') else ''),
-                esc(c['name_en'] if c['name_en'] != c['name'] else ''), esc(c['type']),
-                esc(c['tier']), esc(c['power'] if c['type'] == '유닛' else '') + (' 🛡%s' % c['armor'] if c.get('armor') else ''),
-                esc(c['provision']), esc(c['tags']), esc(c['ability']).replace('\n', '<br>')) for c in cs)
+        rows = ''.join('<tr><td class="ic">%s</td><td>%s</td><td>%s</td><td>%s</td></tr>' % (
+            thumb(c), namecell(c), stats(c), effcell(c)) for c in cs)
         name = groups[f][0]['faction'] or f
         label = name if name == f else '%s (%s)' % (name, f)
         parts.append('<details><summary><b>%s</b> — %d장</summary>\n\n%s\n\n</details>\n' % (esc(label), len(cs), head % rows))
