@@ -8,7 +8,61 @@
 
 ## 세이브 · 설정
 
-아직 기록이 없어요.
+### 세이브 파일 백업 (2026-12-07)
+
+세키로는 **수동 저장이 없고 자동 저장만** 된다. 게임 안에서 "보스 전에 저장해 두고 다시 불러오기"는 불가능하다.
+
+- **게임 안에서 할 수 있는 것**: 보스방 직전 조각상(귀불, Sculptor's Idol)을 먼저 활성화하고 쉬어 두면, 죽어도 거기서 다시 시작한다.
+- **사망 손실 줄이기**: 회생(Resurrection)을 다 쓰고 죽으면 센(Sen)과 경험치 절반을 잃는다(Unseen Aid 가 발동하면 안 잃음 — 한글 명칭 확인 필요). 보스 전에 센은 상인에게서 돈 주머니(Coin Purse)로 바꾸고, 스킬 포인트는 미리 찍어 둔다.
+- **PC 세이브 파일 위치**: `%APPDATA%\Sekiro\<숫자 폴더>\S0000.sl2`
+  (탐색기 주소창에 `%APPDATA%\Sekiro` 를 붙여 넣으면 바로 열린다. 숫자 폴더는 Steam 계정 ID)
+
+**백업 · 복원 순서**
+1. 게임을 **완전히 끈 상태**(또는 타이틀 화면)에서 `S0000.sl2` 를 다른 폴더에 복사한다. 이름에 날짜·위치를 붙여 두면 편하다. 예: `S0000_겐이치로앞.sl2`
+2. 되돌리고 싶을 때는 게임을 끄고, 백업본 이름을 다시 `S0000.sl2` 로 바꿔 원래 폴더에 덮어쓴다.
+3. 게임을 켠 채로 덮어쓰면 자동 저장이 다시 덮어쓰니 반드시 끈 뒤에 한다.
+- Steam 클라우드가 예전 파일로 되돌려 놓는 경우가 있다. 복원했는데 그대로면 Steam → 세키로 속성 → 일반 → "Steam 클라우드에 저장" 을 잠시 끈다. (확인 필요)
+
+## 보스 연습 방법
+
+### 강자의 기억 (Reflection of Strength) — 공식 기능
+
+2020-10-29 무료 업데이트(GOTY 업데이트)로 추가된 보스 재대결 기능. 모드가 필요 없다.
+
+- **어디서**: **아무 조각상(귀불)** 에서 메뉴로 들어간다. 황폐한 절(Dilapidated Temple)에 갈 필요 없음.
+- **조건**: 그 회차에서 **한 번 처치해서 "기억(Memory)"을 얻은 보스만** 다시 싸울 수 있다. 처음 깨는 보스 연습용은 아니다.
+- 기억 안에서는 공격력이 고정값으로 맞춰지고, 쓴 소모품·형대(Spirit Emblem)는 끝나면 돌려받는다. 죽어도 손실 없음.
+- 같은 업데이트로 **강자의 시련(Gauntlet of Strength, 한글 명칭 확인 필요)** — 목숨 하나로 보스를 연달아 잡는 보스 러시 — 과 의상 3종(아시나·수라·텐구, 외형만)이 추가됐다.
+
+### Sekiro Practice Tool (veeenu / johndisandonato) — PC 모드
+
+스피드런 연습용 무료 툴. 게임 위에 오버레이로 뜬다. 모든 패치 버전과 호환(README 기준). 처음 깨는 보스를 반복 연습할 때 가장 편하다.
+
+**준비**
+- 최신 릴리스 zip 을 받는다: GitHub `veeenu/sekiro-practice-tool` → Releases (2026-12 기준 v0.6.0, `jdsd_sekiro_practice_tool.zip`).
+- **Steam 이 켜져 있어야** 한다(오프라인 모드는 괜찮음). 정품만 지원.
+- 백신(Windows Defender 포함)이 막으면 툴 폴더를 예외(허용 목록)에 추가한다.
+- 쓰기 전에 위의 방법으로 **세이브를 백업**해 둔다. 세키로는 온라인 요소가 거의 없어 밴 걱정은 적다. (확인 필요: 공식 입장은 없음)
+
+**실행 방법 1 — 단독 실행(추천, 게임 폴더를 안 건드림)**
+1. zip 을 아무 데나 압축 해제
+2. 세키로 실행
+3. `jdsd_sekiro_practice_tool.exe` 더블클릭 → 게임 위에 툴이 뜬다. `0` 키로 창 열기/닫기.
+
+**실행 방법 2 — 설치형**
+1. `jdsd_sekiro_practice_tool.dll` 이름을 `dinput8.dll` 로 바꾼다(파일 확장자 표시 켜고).
+2. `dinput8.dll` 과 `jdsd_sekiro_practice_tool.toml` 을 `sekiro.exe` 가 있는 게임 폴더에 넣는다.
+3. 게임을 켜고 **오른쪽 Shift 를 몇 초 누르고 있으면** 툴이 로드된다. 안 누르면 평소처럼 실행.
+- 제거: 게임 폴더에서 `dinput8.dll` 과 `.toml` 을 지운다.
+
+**보스 반복 연습 루틴** (단축키는 `.toml` 기본값. 버전에 따라 다를 수 있으니 `.toml` 파일에서 확인)
+1. 보스방 안개문 앞에 서서 **위치 저장**: `오른Shift+H` (J·K 슬롯도 있음)
+2. 죽거나 다시 하고 싶으면 **위치 불러오기**: `H` → 바로 보스방 앞으로 순간이동
+3. 그 밖의 기본 단축키
+   - `1` 소모품·회생 소모 없음 / `3` 플레이어 죽지 않음(패턴 구경용)
+   - `6` 모두 데미지 없음 / `7` 적 AI 정지 / `8` 게임 속도 0.5·1·2·5배 전환(느리게 보며 타이밍 익히기)
+   - `O` 세이브 파일 관리자(세이브 슬롯을 저장·불러오기) / `P` 바로 타이틀로 나가기
+- 연습이 끝나면 무적·속도 같은 플래그를 꼭 끄고 실제 도전을 한다.
 
 ## 그래픽 · 컨트롤러 세팅
 
@@ -53,6 +107,10 @@ LT 갈고리(Grappling Hook) / LB 튕겨내기(Deflect), 길게 가드 / RT 의�
 
 ## 참고 자료
 
+- [veeenu/sekiro-practice-tool (GitHub)](https://github.com/veeenu/sekiro-practice-tool) — Practice Tool 설치·실행법, 기본 단축키(`.toml`)
+- [Activision 지원 — Boss rematches, gauntlet and more added to Sekiro](https://support.activision.com/sekiro/articles/boss-rematches-gauntlet-and-more-added-to-sekiro) — 강자의 기억·시련, 아무 조각상에서 이용
+- [Activision 블로그 — The Game of the Year Free Update is Here (2020-10)](https://blog.activision.com/sekiro/2020-10/The-Game-of-the-Year-Free-Update-is-Here)
+- [Sekiro Wiki (Fandom) — Reflection of Strength](https://sekiro-shadows-die-twice.fandom.com/wiki/Reflection_of_Strength)
 - [Fextralife — Sekiro Controls](https://sekiroshadowsdietwice.wiki.fextralife.com/Controls) — 기본 조작표
 - [Razer — Wolverine V3 Pro 8K PC 제품 페이지](https://www.razer.com/mena-en/gaming-controllers/razer-wolverine-v3-pro-8k-pc) — 온보드 프로파일 4개
 - [Razer Insider — 프로파일 전환 단축키](https://insider.razer.com/console-peripherals-11/no-profile-switch-on-wolverine-v3-75641)
