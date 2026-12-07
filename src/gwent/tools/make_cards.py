@@ -226,6 +226,10 @@ def effcell(c):
     return '<div class="gw-ef">%s%s</div>' % (rich(c.get('ability_raw') or c['ability']), fl)
 
 STYLE = """<style>
+/* 카드 표만 본문 폭(940px)을 넘어 창 너비까지 넓힌다. 글은 그대로 */
+.main{container-type:inline-size}
+.gw-wide{width:calc(100cqw - 56px);max-width:none}
+@media (max-width:860px){.gw-wide{width:auto}}
 .gw-tbl td{vertical-align:top}
 .gw-tbl td.ic{width:1%}
 .gw-nm{min-width:150px;max-width:210px}
@@ -241,9 +245,11 @@ STYLE = """<style>
 .gw-st .tier.bronze{background:var(--surf2);border:1px solid var(--line)}
 .gw-st .num{display:block;font-variant-numeric:tabular-nums;font-weight:600}
 .gw-st .num.pv{color:var(--acc)}
-.gw-ef{min-width:300px;max-width:520px;font-size:14px;line-height:1.6}
+.gw-tbl{width:100%}
+.gw-tbl td.gw-efc{width:100%}
+.gw-ef{min-width:300px;font-size:14px;line-height:1.6}
 .gw-ef p{margin:0 0 5px}
-.gw-ef p.fl{margin-top:8px;font-size:12.5px;font-style:italic;opacity:.55}
+.gw-ef p.fl{margin-top:8px;font-size:12px;line-height:1.55;font-style:italic;opacity:.55}
 .gw-ef .kw{color:var(--acc);font-weight:600}
 .gw-ef .lead{display:inline-block;background:var(--acc-soft);border-radius:4px;padding:0 6px;margin-right:4px;font-weight:600}
 .gw-ef .lead .kw{color:var(--acc)}
@@ -255,7 +261,7 @@ def section(cards, date):
     for c in cards: groups.setdefault(c['faction_en'] or c['faction'] or '기타', []).append(c)
     order = [f for f in FACTION_ORDER if f in groups] + sorted(f for f in groups if f not in FACTION_ORDER)
     # 첫 열 머리글이 비어 있으면 BG3 cardify 처럼 모바일에서 아이콘 칸(ic)으로 취급된다
-    head = ('<div class="tw"><table class="gw-tbl"><thead><tr><th></th><th>카드</th><th>정보</th><th>효과</th></tr></thead>'
+    head = ('<div class="tw gw-wide"><table class="gw-tbl"><thead><tr><th></th><th>카드</th><th>정보</th><th>효과</th></tr></thead>'
             '<tbody>%s</tbody></table></div>')
     parts = ['## 🃏 카드 목록 (%s)\n' % date, NOTICE, ZOOM + STYLE,
              '공식 덱 빌더 데이터로 만든 전체 카드 목록이에요(Gwentfinity 패치 반영, 총 %d장). '
@@ -263,7 +269,7 @@ def section(cards, date):
              '갱신은 `src/gwent/tools/make_cards.py`.\n' % len(cards)]
     for f in order:
         cs = sorted(groups[f], key=lambda c: (c['type'] != '리더', -(c['provision'] or 0), c['name']))
-        rows = ''.join('<tr><td class="ic">%s</td><td>%s</td><td>%s</td><td>%s</td></tr>' % (
+        rows = ''.join('<tr><td class="ic">%s</td><td>%s</td><td>%s</td><td class="gw-efc">%s</td></tr>' % (
             thumb(c), namecell(c), stats(c), effcell(c)) for c in cs)
         name = groups[f][0]['faction'] or f
         label = name if name == f else '%s (%s)' % (name, f)
