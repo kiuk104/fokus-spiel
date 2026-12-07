@@ -6,6 +6,7 @@ const acctBtn=$("acctBtn"), acctInfo=$("acctInfo");
 const G=window.FSG||{};
 const FIELD=G.cloudField||("bm_"+String(G.id||"").replace(/-/g,"_"));
 const BM=window.CDBM||null;
+const CV=window.FSCOVER||null;
 try{
   const V="10.12.2";
   const {initializeApp}=await import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`);
@@ -27,10 +28,29 @@ try{
     });
   }
   let unsub=null, timer=null, chain=Promise.resolve();
+  // 허브 카드 커버 이미지 (templates/hub.html 의 window.FSCOVER) — 같은 문서의 covers 필드: {게임id: dataURL}
+  let cvUnsub=null;
+  async function syncCovers(user){
+    if(cvUnsub){cvUnsub();cvUnsub=null;} CV.setCloud(null);
+    if(!user) return;
+    const ref=F.doc(db,"checklists",user.uid);
+    const put=(id,url)=>F.setDoc(ref,{covers:{[id]:url||F.deleteField()},coversUpdatedAt:F.serverTimestamp()},{merge:true});
+    try{
+      const snap=await F.getDoc(ref), cloud=(snap.exists()&&snap.data().covers)||{};
+      for(const id of CV.ids()){
+        if(cloud[id]) CV.set(id,cloud[id]);
+        else if(CV.get(id)) await put(id,CV.get(id));   // 이 기기에만 있던 커버는 올린다
+      }
+    }catch(e){ return; }
+    CV.setCloud((id,url)=>{ put(id,url).catch(()=>{}); });
+    cvUnsub=F.onSnapshot(ref,s=>{ if(s.metadata.hasPendingWrites||!s.exists()) return; const c=s.data().covers||{};
+      for(const id of CV.ids()) CV.set(id,c[id]||null); },()=>{});
+  }
   A.onAuthStateChanged(auth, async user=>{
     signedIn=!!user;
     if(acctBtn) acctBtn.textContent=user?"로그아웃":"구글로 로그인";
     if(acctInfo) acctInfo.textContent=user?(user.displayName||user.email||"로그인됨"):"로그인하면 북마크·체크리스트가 기기 사이에 동기화돼요";
+    if(CV) syncCovers(user);
     if(!BM) return;
     if(unsub){unsub();unsub=null;} BM.setCloud(null);
     if(!user){ BM.status("이 기기에 저장 · 설정에서 로그인하면 동기화"); return; }

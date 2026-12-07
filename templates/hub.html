@@ -65,6 +65,28 @@
 .res p{margin:5px 0 0;font-size:13px;color:var(--ink2);line-height:1.6}
 .res mark{background:var(--amber-soft);color:var(--ink);border-radius:2px;padding:0 1px}
 .rmeta{font-family:var(--f-mono);font-size:12px;color:var(--muted);margin-top:6px}
+/* 커버 이미지 바꾸기 — 이 기기 + 구글 계정에 저장 (shared/sync.js) */
+.card{position:relative}
+.cov-up{position:absolute;top:10px;right:10px;z-index:2;width:30px;height:30px;border-radius:8px;border:1px solid var(--line2);background:color-mix(in srgb,var(--surf) 88%,transparent);color:var(--ink2);display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:0;transition:opacity .15s}
+.card:hover .cov-up,.cov-up:focus-visible{opacity:1}
+.cov-up:hover{color:var(--acc);border-color:var(--acc)}
+@media (hover:none){ .cov-up{opacity:.75} }
+.card.drop{border-color:var(--acc);box-shadow:0 0 0 3px var(--acc-soft)}
+.covdlg{border:1px solid var(--line2);border-radius:14px;background:var(--surf);color:var(--ink);padding:20px;width:min(360px,calc(100vw - 32px));box-shadow:0 18px 50px rgba(0,0,0,.35)}
+.covdlg::backdrop{background:rgba(0,0,0,.45)}
+.covdlg h3{font-family:var(--f-disp);font-size:17px;margin:0 0 4px}
+.covdlg .cd-hint{margin:0 0 12px;font-size:12.5px;color:var(--muted);line-height:1.5}
+.cd-stage{display:flex;justify-content:center}
+.cd-stage canvas{width:160px;height:240px;border-radius:10px;background:var(--surf2);border:1px solid var(--line);cursor:grab;touch-action:none}
+.cd-stage canvas:active{cursor:grabbing}
+.cd-zoom{display:flex;align-items:center;gap:10px;margin:12px 0 4px;font-size:12.5px;color:var(--ink2)}
+.cd-zoom input{flex:1;accent-color:var(--acc)}
+.cd-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.cd-btns button{font:inherit;font-size:13px;border:1px solid var(--line2);background:var(--surf2);color:var(--ink);border-radius:8px;padding:7px 12px;cursor:pointer}
+.cd-btns button:hover{border-color:var(--acc)}
+.cd-btns .pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.cd-btns .sp{margin-left:auto}
+.cd-msg{min-height:1.4em;margin:8px 0 0;font-size:12px;color:var(--muted)}
 .hub-foot{margin-top:60px;padding-top:18px;border-top:1px solid var(--line);color:var(--muted);font-size:12px;font-family:var(--f-mono);line-height:1.8}
 @media (max-width:640px){ .hub,.hub-top .in{padding-left:16px;padding-right:16px} .cards{grid-template-columns:1fr}
   /* 모바일: 첫 화면에 게임 카드가 보이도록 머리말을 줄인다 */
@@ -117,6 +139,23 @@
   </section>
   <p class="hub-foot">Fokus Spiel · 개인 게임 위키<br>각 노트는 마크다운 원본에서 만들어집니다. 원본이 갱신되면 이 사이트도 다시 발행됩니다.</p>
 </main>
+<dialog class="covdlg" id="covDlg" aria-labelledby="covTitle">
+  <h3 id="covTitle">커버 이미지</h3>
+  <p class="cd-hint">끌어서 위치를, 아래 막대로 크기를 맞춰요. 세로 2:3 (240×360)으로 저장돼요.</p>
+  <div class="cd-stage"><canvas id="covCv" width="240" height="360"></canvas></div>
+  <label class="cd-zoom">확대 <input type="range" id="covZoom" min="1" max="4" step="0.01" value="1"></label>
+  <div class="cd-btns">
+    <button type="button" id="covPick">다른 사진…</button>
+    <button type="button" id="covDl" title="저장소에 넣으면 모든 방문자에게 보여요">cover.jpg 내려받기</button>
+    <button type="button" id="covReset" hidden>원래 커버로</button>
+  </div>
+  <div class="cd-btns">
+    <button type="button" class="sp" id="covCancel">취소</button>
+    <button type="button" class="pri" id="covOk">적용</button>
+  </div>
+  <p class="cd-msg" id="covMsg"></p>
+</dialog>
+<input type="file" id="covFile" accept="image/*" hidden>
 <script>window.FS_ROOT='';</script>
 <script src="shared/core.js?v={{V}}"></script>
 <script>
@@ -147,6 +186,77 @@
   q.addEventListener('focus',load,{once:true});
   q.addEventListener('keydown',function(e){ if(e.key==='Escape'){ q.value=''; run(); } });
   document.addEventListener('keydown',function(e){ if(e.key==='/'&&document.activeElement!==q){ e.preventDefault(); q.focus(); } });
+})();
+</script>
+<script>
+/* 커버 이미지 업로드 — 고른 사진을 240×360 JPEG 로 잘라 이 기기(localStorage)에 저장하고,
+   구글 로그인 상태면 shared/sync.js 가 계정(Firestore covers 필드)에도 올려 다른 기기와 맞춘다.
+   window.FSCOVER 가 sync.js 와 주고받는 창구. */
+(function(){
+  var W=240, H=360, KEY='fs-cover-', cards={}, orig={}, cloud=null;
+  [].forEach.call(document.querySelectorAll('.card[data-game]'),function(c){
+    var id=c.getAttribute('data-game'), t=c.querySelector('.cover,.mono'); cards[id]=c; orig[id]=t?t.outerHTML:''; });
+  function get(id){ try{ return localStorage.getItem(KEY+id); }catch(e){ return null; } }
+  function put(id,v){ try{ v?localStorage.setItem(KEY+id,v):localStorage.removeItem(KEY+id); return true; }catch(e){ return false; } }
+  function paint(id){ var c=cards[id]; if(!c) return; var t=c.querySelector('.cover,.mono'), url=get(id);
+    var h=url?'<img class="cover" alt="" width="60" height="90">':orig[id]; if(!t||!h) return;
+    var d=document.createElement('div'); d.innerHTML=h; var n=d.firstChild; if(url) n.src=url; t.replaceWith(n); }
+  Object.keys(cards).forEach(function(id){ if(get(id)) paint(id); });
+
+  /* 편집 대화상자: 캔버스에 사진을 그리고 끌기·확대로 2:3 틀에 맞춘다 */
+  var dlg=document.getElementById('covDlg'), cv=document.getElementById('covCv'), cx=cv.getContext('2d'),
+      zoom=document.getElementById('covZoom'), file=document.getElementById('covFile'), msg=document.getElementById('covMsg'),
+      reset=document.getElementById('covReset'), cur=null, img=null, ox=0, oy=0, base=1, lastZ=1;
+  function draw(){ cx.fillStyle='#000'; cx.fillRect(0,0,W,H); if(!img) return;
+    var s=base*(+zoom.value), w=img.width*s, h=img.height*s;
+    ox=Math.min(0,Math.max(W-w,ox)); oy=Math.min(0,Math.max(H-h,oy));   // 빈 틈이 안 생기게 가둔다
+    cx.drawImage(img,ox,oy,w,h); }
+  function setImg(im){ img=im; base=Math.max(W/im.width,H/im.height); zoom.value=1; lastZ=1;
+    ox=(W-im.width*base)/2; oy=(H-im.height*base)/2; draw(); }
+  function load(f){ if(!f||!/^image\//.test(f.type)){ msg.textContent='이미지 파일만 쓸 수 있어요.'; return; }
+    var u=URL.createObjectURL(f), im=new Image();
+    im.onload=function(){ URL.revokeObjectURL(u); setImg(im); msg.textContent=''; if(!dlg.open) dlg.showModal(); };
+    im.onerror=function(){ URL.revokeObjectURL(u); msg.textContent='이 사진은 열 수 없어요.'; if(!dlg.open) dlg.showModal(); };
+    im.src=u; }
+  function open(id,f){ cur=id; img=null; draw(); msg.textContent=''; reset.hidden=!get(id);
+    document.getElementById('covTitle').textContent=(cards[id].querySelector('.card-name')||{}).textContent+' 커버';
+    if(f) load(f); else { var u=get(id), im; if(u){ im=new Image(); im.onload=function(){ setImg(im); }; im.src=u; dlg.showModal(); } else { file.value=''; file.click(); } } }
+  // 줌은 틀 가운데를 기준으로
+  zoom.addEventListener('input',function(){ if(!img) return; var k=+zoom.value/lastZ; ox=W/2-(W/2-ox)*k; oy=H/2-(H/2-oy)*k; lastZ=+zoom.value; draw(); });
+  zoom.addEventListener('pointerdown',function(){ lastZ=+zoom.value; });
+  var drag=null, scale=function(){ return W/cv.getBoundingClientRect().width; };
+  cv.addEventListener('pointerdown',function(e){ if(!img) return; drag={x:e.clientX,y:e.clientY,ox:ox,oy:oy}; cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener('pointermove',function(e){ if(!drag) return; var k=scale(); ox=drag.ox+(e.clientX-drag.x)*k; oy=drag.oy+(e.clientY-drag.y)*k; draw(); });
+  cv.addEventListener('pointerup',function(){ drag=null; }); cv.addEventListener('pointercancel',function(){ drag=null; });
+  cv.addEventListener('wheel',function(e){ if(!img) return; e.preventDefault(); lastZ=+zoom.value;
+    zoom.value=Math.min(4,Math.max(1,lastZ*(e.deltaY<0?1.08:1/1.08))); zoom.dispatchEvent(new Event('input')); },{passive:false});
+  function jpeg(){ return cv.toDataURL('image/jpeg',0.85); }
+
+  file.addEventListener('change',function(){ if(file.files[0]) load(file.files[0]); });
+  document.getElementById('covPick').addEventListener('click',function(){ file.value=''; file.click(); });
+  document.getElementById('covCancel').addEventListener('click',function(){ dlg.close(); });
+  document.getElementById('covOk').addEventListener('click',function(){ if(!img){ msg.textContent='먼저 사진을 골라 주세요.'; return; }
+    var u=jpeg(); if(!put(cur,u)){ msg.textContent='저장 공간이 부족해요.'; return; }
+    paint(cur); if(cloud) cloud(cur,u); dlg.close(); });
+  reset.addEventListener('click',function(){ put(cur,null); paint(cur); if(cloud) cloud(cur,null); dlg.close(); });
+  document.getElementById('covDl').addEventListener('click',function(){ if(!img){ msg.textContent='먼저 사진을 골라 주세요.'; return; }
+    var a=document.createElement('a'); a.href=jpeg(); a.download='cover.jpg'; document.body.appendChild(a); a.click(); a.remove();
+    msg.textContent='저장소의 '+cur+'/cover.jpg 로 넣고 push 하면 모두에게 보여요.'; });
+
+  document.addEventListener('click',function(e){ var b=e.target.closest('.cov-up'); if(b){ e.preventDefault(); open(b.dataset.id); } });
+  // 카드에 사진 끌어다 놓기
+  Object.keys(cards).forEach(function(id){ var c=cards[id];
+    c.addEventListener('dragover',function(e){ if(e.dataTransfer&&[].indexOf.call(e.dataTransfer.types,'Files')>-1){ e.preventDefault(); c.classList.add('drop'); } });
+    c.addEventListener('dragleave',function(){ c.classList.remove('drop'); });
+    c.addEventListener('drop',function(e){ c.classList.remove('drop'); var f=e.dataTransfer&&e.dataTransfer.files[0]; if(f){ e.preventDefault(); open(id,f); } });
+  });
+
+  window.FSCOVER={
+    ids:function(){ return Object.keys(cards); },
+    get:get,
+    set:function(id,url){ if(!cards[id]||get(id)===(url||null)) return; put(id,url); paint(id); },   // 클라우드에서 온 값 반영
+    setCloud:function(fn){ cloud=fn; }
+  };
 })();
 </script>
 <script type="module" src="shared/sync.js?v={{V}}"></script>

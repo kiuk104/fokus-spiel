@@ -56,5 +56,9 @@ python push.py -m "메시지"      # 커밋까지 한 번에
 4. (선택) `<id>/cover.jpg` — 허브 카드 썸네일용 대표 이미지(세로 2:3, 240×360 권장). 없으면 `mono` 글자 타일이 나온다.
 5. `python build.py`
 
+커버는 허브 카드의 📷 버튼(또는 카드에 사진 끌어다 놓기)으로도 바꿀 수 있다. 브라우저에서 240×360 JPEG 로 잘라
+이 기기 `localStorage`(`fs-cover-<id>`)와 로그인한 구글 계정(Firestore `checklists/{uid}.covers.<id>`)에 저장되므로 **본인 기기에서만** 보인다.
+모두에게 보이게 하려면 대화상자의 "cover.jpg 내려받기"로 받은 파일을 `<id>/cover.jpg` 로 커밋한다.
+
 ## 동기화 (Firebase `reddesert-checklist`)
 문서 `checklists/{uid}` 하나에 필드로 나눠 저장: 붉은사막 북마크 `bookmarks`, 어비스 체크 `checked`, 다른 게임 북마크 `bm_<id(하이픈→_)>`.
