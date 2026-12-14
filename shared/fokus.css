@@ -80,6 +80,9 @@
 [data-game="gwent"]{--acc:#1f6b4a; --acc-soft:#d8ebe1; --acc2:#94620c; --acc2-soft:#f1e6cc;}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]):not([data-theme="paper"]):not([data-theme="sepia"]):not([data-theme="dim"]) [data-game="gwent"],:root:not([data-theme="light"]):not([data-theme="paper"]):not([data-theme="sepia"]):not([data-theme="dim"])[data-game="gwent"]{--acc:#5fc48f; --acc-soft:#112a1e; --acc2:#dcaa4c; --acc2-soft:#3a2f1c;}}
 :root:is([data-theme="dark"],[data-theme="dim"]) [data-game="gwent"],:root:is([data-theme="dark"],[data-theme="dim"])[data-game="gwent"]{--acc:#5fc48f; --acc-soft:#112a1e; --acc2:#dcaa4c; --acc2-soft:#3a2f1c;}
+[data-game="armored-core-6"]{--acc:#b4560f; --acc-soft:#f5e3d3; --acc2:#46586b; --acc2-soft:#dfe5eb;}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]):not([data-theme="paper"]):not([data-theme="sepia"]):not([data-theme="dim"]) [data-game="armored-core-6"],:root:not([data-theme="light"]):not([data-theme="paper"]):not([data-theme="sepia"]):not([data-theme="dim"])[data-game="armored-core-6"]{--acc:#f0954a; --acc-soft:#3a2312; --acc2:#9fb2c6; --acc2-soft:#1f262e;}}
+:root:is([data-theme="dark"],[data-theme="dim"]) [data-game="armored-core-6"],:root:is([data-theme="dark"],[data-theme="dim"])[data-game="armored-core-6"]{--acc:#f0954a; --acc-soft:#3a2312; --acc2:#9fb2c6; --acc2-soft:#1f262e;}
 
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-weight:400;

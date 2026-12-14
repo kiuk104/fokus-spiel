@@ -127,5 +127,17 @@
   "search_hint": "검색 — 패스, 진영, 키워드, 보급…",
   "playing": true,
   "links": []
+ },
+ {
+  "id": "armored-core-6",
+  "name": "아머드 코어 VI",
+  "en": "Armored Core VI: Fires of Rubicon",
+  "title": "아머드코어 6 레이븐 노트",
+  "mono": "AC",
+  "brand_sub": "루비콘의 화염",
+  "desc": "아머드 코어 VI 개인 공략 노트 — 기체 조립, 스태거 전투, DLSS 세팅과 진행 기록",
+  "search_hint": "검색 — 조립, 스태거, 보스, DLSS…",
+  "playing": true,
+  "links": []
  }
 ]
