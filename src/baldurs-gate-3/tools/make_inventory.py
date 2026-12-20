@@ -47,11 +47,12 @@ CATS = [('가방', ('OBJ_LIA_', 'OBJ_Bag_', 'OBJ_Backpack', 'OBJ_Keychain', 'OBJ
         ('책·쪽지', ('OBJ_Book', 'BOOK_', 'OBJ_Scroll', 'OBJ_Note', 'LOOT_Book')),
         ('열쇠', ('PUZ_Key', 'OBJ_Key')),
         ('염료', ('OBJ_Dye', 'DLC_OBJ_Dye')),
-        ('음식·술', ('CONS_FOOD', 'CONS_GEN_Food', 'CONS_DRINK', 'CONS_Drink', 'CONS_GEN_Alcohol', 'CONS_Fungi', 'CONS_Food')),
+        ('음식·술', ('CONS_FOOD', 'Food_', 'OBJ_FOOD', 'CONS_GEN_Food', 'CONS_DRINK', 'CONS_Drink', 'CONS_GEN_Alcohol', 'CONS_Fungi', 'CONS_Food')),
         ('연금술 재료', ('ALCH_', 'CONS_Herbs', 'CONS_Mushrooms', 'OBJ_Crystal', 'LOOT_Underdark', 'OBJ_Myconid')),
         ('보석·귀중품', ('OBJ_Malachite', 'OBJ_Bloodstone', 'OBJ_Gem', 'LOOT_GEM', 'OBJ_GoldPile', 'OBJ_Agate', 'OBJ_Metalbar')),
         ('잡동사니', ('OBJ_Bottle', 'OBJ_Bucket', 'OBJ_Cauldron', 'OBJ_Bone', 'OBJ_Candle', 'OBJ_MilkCan', 'OBJ_Skull', 'OBJ_Demijohn', 'OBJ_Chalice', 'OBJ_InkPot', 'Cup_', 'OBJ_Cup', 'OBJ_Plate', 'OBJ_Barrel', 'OBJ_Crate', 'OBJ_Bowl', 'OBJ_Rag', 'OBJ_VolatileBladder', 'OBJ_MindflayerBulb')),
         ('도구', ('OBJ_Tool', 'OBJ_Kit', 'OBJ_Rope', 'OBJ_Bedroll'))]
+GOLD = ('OBJ_GoldPile', 'OBJ_GoldCoin')
 def cat(st):
     st = st or ''
     for name, prefs in CATS:
@@ -100,7 +101,6 @@ OVR = {
  'CRE_MAG_Psychic_Githborn_Circlet': (KEEP, '라에젤 투구'),
  'MAG_Gish_TempHPWhileConcentrating_Boots': (KEEP, 'Wyll — 금속 장화라 게일은 주문 막힘'),
  'UND_SussurTree_Flower': (KEEP, '수서 무기 재료'),
- 'ARM_ScaleMail_Body': (MAYBE, '중갑 — 로그·위저드는 숙련 없음'),
  'PLA_WPN_SwordOfJustice': (MAYBE, '라에젤 지금 무기와 비교'),
  'UNI_DoomHammer': (MAYBE, 'Wyll 예전 주무기 — 라샌더의 피로 바꾸면 팔기'),
  'UND_Wand_Fireballs_Crooked': (KEEP, '화염구 마법봉'),
@@ -117,7 +117,33 @@ OVR = {
  'ARM_KeepsakeLocket_A': (KEEP, '팔지 말 것 (목걸이 배분표)'),
  'ARM_Amulet': (KEEP, '로켓 · 목걸이 — 이야기 관련일 수 있음'),
  'CONS_DRINK_Water_Bottle': (KEEP, '야영 물자'),
- 'WPN_LightCrossbow': (MAYBE, '섀도하트 원거리 무기가 없으면 주기'),
+ # 2026-12-20 — 3막 아랫도시, 파티 10레벨
+ 'MAG_WATCHER_Human_Greataxe': (SELL, '쓸 사람 없음 — 카를라크를 키울 거면 보관'),
+ 'MAG_SWA_Roaring_Maul': (SELL, '적 파괴자가 더 좋음'),
+ 'WPN_Greataxe_1': (SELL, '지금 무기가 더 좋음'), 'WPN_Merregon_Halberd': (SELL, '지금 무기가 더 좋음'),
+ 'WPN_Longsword_1': (SELL, '지금 무기가 더 좋음'), 'WPN_Glaive_1': (SELL, '라에젤은 달빛 협도 사용'),
+ 'WPN_Handaxe_1': (SELL, '지금 무기가 더 좋음'), 'WPN_LightCrossbow': (SELL, '평범한 장비'),
+ 'ARM_HalfPlate_Body': (SELL, '지금 갑옷이 더 좋음'), 'ARM_ScaleMail_Body': (SELL, '지금 갑옷이 더 좋음'),
+ 'ARM_Plate_Body': (SELL, 'Wyll은 사신의 포옹 착용'), 'ARM_Leather_1_Red': (SELL, '지금 갑옷이 더 좋음'),
+ 'OBJ_Diamond': (SELL, '보석'), 'OBJ_DiamondDark': (SELL, '보석'), 'OBJ_Sapphire': (SELL, '보석'),
+ 'OBJ_Amethyst': (SELL, '보석'), 'OBJ_Peridot': (SELL, '보석'),
+ 'DiningPlate_Silver_B': (SELL, '은식기'), 'DiningPlate_Silver_Elevated_B': (SELL, '은식기'),
+ 'OBJ_Sponge': (SELL, ''), 'OBJ_Sponge_Bucket': (SELL, ''), 'OBJ_Generic_Light': (SELL, ''),
+ 'MAG_LC_Lorroakan_Quarterstaff': (KEEP, '주문 명중·난이도 +1 — 게일'),
+ 'MAG_LC_Lorroakan_Robe': (KEEP, '주문 내성 유리 · 거울 분신 — 게일'),
+ 'MAG_TheDestroyer_Maul': (KEEP, '타격 저항 무시 — 라에젤 예비 무기'),
+ 'MAG_Gish_WeaknessBranding_Amulet': (KEEP, '관통 취약 → 암습 — 아스타리온'),
+ 'UND_MonkAmulet_Amulet': (KEEP, '애뮬릿의 영혼 돕기 퀘스트'),
+ 'UNI_LOW_CurriculumOfStrategyScroll': (KEEP, '강한 두루마리'), 'UNI_LOW_DethroneScroll': (KEEP, '강한 두루마리'),
+ 'OBJ_Runepowder_Timebomb': (KEEP, '비싸지만 강한 폭탄'),
+ 'QUEST_WYR_GemlessRing': (KEEP, '퀘스트 아이템'), 'SHA_SummonGolemBell': (KEEP, '골렘 소환'),
+ 'OBJ_InfernalPlate': (KEEP, '카를라크 · 데이먼'),
+ 'OBJ_MindflayerBulb_Vacuum': (KEEP, '투척물'), 'OBJ_MindflayerBulb_Caustic': (KEEP, '투척물'),
+}
+BOOK_OVR = {
+ 'LOW_SorcerousSundries_CursedTomeKarsus': (KEEP, '게일 퀘스트'),
+ 'LOW_SorcerousSundries_TharchiateCypher': (MAYBE, '기본가 2,000 — 다 읽고 쓸 일이 없으면 팔기'),
+ 'LOW_SorcerousSundries_CursedTomeStrategy': (MAYBE, '기본가 2,000 — 다 읽고 쓸 일이 없으면 팔기'),
 }
 for k in ('ARM_HalfPlate', 'ARM_ChainMail', 'ARM_Splint', 'ARM_Plate', 'GTY_', 'ARM_Githyanki'):
     pass
@@ -125,6 +151,7 @@ HEAVY = ('HalfPlate', 'ChainMail', 'Splint', 'Plate_Body', 'Githyanki')
 def verdict(x):
     st = x.get('stats') or ''; c = cat(st)
     if x.get('uuid') in EQ: return ('🛡️ 착용 중', EQ[x['uuid']])
+    if x.get('book') in BOOK_OVR: return BOOK_OVR[x['book']]
     if st in OVR: return OVR[st]
     if st.startswith('ARM_') and any(h in st for h in HEAVY) and 'ChainShirt' not in st: return (MAYBE, '중갑 — Wyll·라에젤 지금 갑옷과 비교')
     if x.get('story'): return (KEEP, '이야기 아이템')
@@ -142,6 +169,7 @@ RAR = {1: '#3f9d4a', 2: '#3a7bd5', 3: '#9b4dd6', 4: '#d39c3c'}
 def names(x):
     k = x.get('name') or ''
     e = en.get(x.get('h') or '')
+    if e: e = e.strip()
     if e is None:        # 원조 BagsBagsBags 처럼 한글 번역이 없는 모드 아이템
         return '', k
     if e and k.endswith(' (%s)' % e): k = k[:-len(e) - 3]   # 한영 병기 모드(FokusBilingualKR) 이름 정리
@@ -169,8 +197,8 @@ def rows(items, where=''):
         v, why = verdict(x)
         if x.get('book') and x['book'] in BOOKS:
             BOOKLIST.append((x, where)); badge += ' <a href="#book-%s" title="원문 · 번역 보기">📖</a>' % re.sub(r'[^A-Za-z0-9_-]', '', x['book'])
-        if v == SELL and x.get('stats') != 'OBJ_GoldPile': SELL_LIST.append((x, n, where))
-        if x.get('stats') == 'OBJ_GoldPile': v, why = '', ''
+        if v == SELL and x.get('stats') not in GOLD: SELL_LIST.append((x, n, where))
+        if x.get('stats') in GOLD: v, why = '', ''
         out.append('<tr><td>%s</td><td>%s%s</td><td>%s</td><td style="text-align:right">%s</td><td>%s</td><td style="white-space:nowrap">%s</td><td style="opacity:.75">%s</td></tr>' % (
             img(x), html.escape(k) if k else '<span style="opacity:.6">(한글 없음)</span>', badge, html.escape(e or ''), n, cat(x.get('stats')), v, html.escape(why)))
     return out
@@ -180,7 +208,7 @@ def count(items):
     c = 0
     for x in items or []:
         if 'err' in x: continue
-        if not x.get('items') and x.get('stats') != 'OBJ_GoldPile': c += x.get('amount') or 1
+        if not x.get('items') and x.get('stats') not in GOLD: c += x.get('amount') or 1
         c += count(x.get('items'))
     return c
 def walk(items):
@@ -205,7 +233,7 @@ for c in inv['chars']:
         for y in nested:
             sub += ['<tr><td colspan="7"><i>└ %s 안</i></td></tr>' % html.escape(names(y)[0] or names(y)[1])] + rows(y.get('items'), who + ' · ' + label)
         body.append('<p>%s <b>%s</b> <span style="opacity:.6">(%d)</span></p>' % (img(x), html.escape(label), count(x.get('items'))) + table(sub))
-    gold = sum((x.get('amount') or 0) for x in walk(c.get('items')) if x.get('stats') == 'OBJ_GoldPile')
+    gold = sum((x.get('amount') or 0) for x in walk(c.get('items')) if x.get('stats') in GOLD)
     parts.append('<details><summary><b>%s</b> — 아이템 %d개%s</summary>\n\n%s\n\n</details>\n' % (html.escape(who), total, (' · 금화 %d' % gold) if gold else '', '\n'.join(body)))
 tot = sum((x.get('value') or 0) * n for x, n, w in SELL_LIST)
 sell_rows = ''.join('<tr><td>%s</td><td>%s</td><td>%s</td><td style="text-align:right">%d</td><td style="text-align:right">%d</td><td>%s</td></tr>' % (
@@ -229,7 +257,7 @@ def walkp(items, parent):
 for c in inv['chars']:
     who = c.get('name') or '?'
     for x, parent in walkp(c.get('items'), '가방 밖'):
-        if 'err' in x or x.get('stats') == 'OBJ_GoldPile': continue
+        if 'err' in x or x.get('stats') in GOLD: continue
         if x.get('items') is not None and x.get('items'):
             pass
         k = cat(x.get('stats')); a = agg[k]; n = x.get('amount') or 1
@@ -271,7 +299,7 @@ if hist_path:
     for c in inv['chars']:
         who = c.get('name') or '?'
         for x in walk(c.get('items')):
-            if x.get('uuid') and not x.get('items') and x.get('stats') != 'OBJ_GoldPile': cur[x['uuid']] = (x, who)
+            if x.get('uuid') and not x.get('items') and x.get('stats') not in GOLD: cur[x['uuid']] = (x, who)
     for u, (x, who) in cur.items():
         k, e = names(x)
         prev = H.get(u, {})
