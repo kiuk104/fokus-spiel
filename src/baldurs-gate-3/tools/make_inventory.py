@@ -124,7 +124,7 @@ OVR = {
  'WPN_Longsword_1': (SELL, '지금 무기가 더 좋음'), 'WPN_Glaive_1': (SELL, '라에젤은 달빛 협도 사용'),
  'WPN_Handaxe_1': (SELL, '지금 무기가 더 좋음'), 'WPN_LightCrossbow': (SELL, '평범한 장비'),
  'ARM_HalfPlate_Body': (SELL, '지금 갑옷이 더 좋음'), 'ARM_ScaleMail_Body': (SELL, '지금 갑옷이 더 좋음'),
- 'ARM_Plate_Body': (SELL, 'Wyll은 사신의 포옹 착용'), 'ARM_Leather_1_Red': (SELL, '지금 갑옷이 더 좋음'),
+ 'ARM_Plate_Body': (SELL, 'Wyll은 블랙가드의 판금 갑옷 착용'), 'ARM_Leather_1_Red': (SELL, '지금 갑옷이 더 좋음'),
  'OBJ_Diamond': (SELL, '보석'), 'OBJ_DiamondDark': (SELL, '보석'), 'OBJ_Sapphire': (SELL, '보석'),
  'OBJ_Amethyst': (SELL, '보석'), 'OBJ_Peridot': (SELL, '보석'),
  'DiningPlate_Silver_B': (SELL, '은식기'), 'DiningPlate_Silver_Elevated_B': (SELL, '은식기'),
@@ -139,6 +139,13 @@ OVR = {
  'QUEST_WYR_GemlessRing': (KEEP, '퀘스트 아이템'), 'SHA_SummonGolemBell': (KEEP, '골렘 소환'),
  'OBJ_InfernalPlate': (KEEP, '카를라크 · 데이먼'),
  'OBJ_MindflayerBulb_Vacuum': (KEEP, '투척물'), 'OBJ_MindflayerBulb_Caustic': (KEEP, '투척물'),
+ # 2026-12-24 — 살인 재판소 · 사레복 처치 뒤
+ 'MAG_BG_Sarevok_OfChaos_Greatsword': (SELL, '쓸 사람 없음 — Wyll은 방패, 라에젤은 달빛 협도'),
+ 'MAG_OB_Paladin_DeathKnight_Longsword': (SELL, 'Wyll은 라샌더의 피 사용'),
+ 'MAG_OB_Paladin_DeathKnight_Boots': (SELL, 'Wyll은 생명의 도관 장화 사용'),
+ 'MOO_Ketheric_Armor': (MAYBE, '기본가 6,400 — 블랙가드의 판금 갑옷으로 계속 갈 거면 팔기'),
+ 'MAG_Ketheric_Shield': (KEEP, '윌에게 — 철테 방패+1보다 주문 명중·난이도 +1'),
+ 'QUEST_LOW_Bhaal_Amulet': (KEEP, '팔지 말 것 — 바알 신전(오린) 길'),
 }
 BOOK_OVR = {
  'LOW_SorcerousSundries_CursedTomeKarsus': (KEEP, '게일 퀘스트'),
@@ -152,6 +159,7 @@ def verdict(x):
     st = x.get('stats') or ''; c = cat(st)
     if x.get('uuid') in EQ: return ('🛡️ 착용 중', EQ[x['uuid']])
     if x.get('book') in BOOK_OVR: return BOOK_OVR[x['book']]
+    if st == 'OBJ_GenericLootItem' and (x.get('name') or '').endswith('의 손'): return (KEEP, '살인 재판소 관련 — 1골드라 보관')
     if st in OVR: return OVR[st]
     if st.startswith('ARM_') and any(h in st for h in HEAVY) and 'ChainShirt' not in st: return (MAYBE, '중갑 — Wyll·라에젤 지금 갑옷과 비교')
     if x.get('story'): return (KEEP, '이야기 아이템')
